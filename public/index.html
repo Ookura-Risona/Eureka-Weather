@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a101e">
+<title>优雷卡天气预报</title>
+<link rel="icon" href="favicon.svg">
+<script>
+  try {
+    if (localStorage.getItem('eureka.theme') === 'light') document.documentElement.dataset.theme = 'light'
+  } catch {}
+</script>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+<main class="wrap">
+  <header>
+    <div>
+      <h1>优雷卡天气预报</h1>
+      <div class="count">距下次切换 <b id="remaining"></b></div>
+    </div>
+    <div class="clocks"><span>艾欧泽亚时间 <b id="et"></b></span><span>本地时间 <b id="local"></b></span></div>
+    <nav>
+      <button id="theme" aria-label="切换主题"></button>
+      <button id="settings" aria-haspopup="dialog">设置</button>
+    </nav>
+  </header>
+  <section class="panel">
+    <div class="tools">
+      <div class="switch"><button aria-pressed="true">倒计时</button><button aria-pressed="false">本地时间</button></div>
+      <label>时段数 <input id="count" type="number" inputmode="numeric" min="1" max="240" value="30" title="1–240 个时段（含当前）"></label>
+      <button id="back" aria-label="向前翻页">‹</button>
+      <button id="next" aria-label="向后翻页">›</button>
+    </div>
+    <div class="scroll" tabindex="0"><table aria-label="四岛天气预报"><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
+<a class="feedback" href="https://github.com/Ookura-Risona/Eureka-Weather/issues" target="_blank" rel="noopener noreferrer">反馈 ↗</a>
+<dialog aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">设置</h2>
+    <label class="preference"><input id="seconds" type="checkbox">本地时间显示秒数</label>
+    <h3>天气高亮</h3>
+    <div class="actions">
+      <button type="button" id="all">全选</button>
+      <button type="button" id="none">清空</button>
+      <button type="button" id="defaults">恢复默认</button>
+    </div>
+    <div id="choices"></div>
+    <div class="actions end">
+      <button type="button" id="cancel">取消</button>
+      <button class="save">保存</button>
+    </div>
+  </form>
+</dialog>
+</html>
