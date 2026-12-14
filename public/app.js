@@ -60,7 +60,24 @@ const boxes = [...$('#choices').querySelectorAll('input')]
 function checkChoices(selection) {
   for (const box of boxes) box.checked = selection.has(box.value)
 }
+const historyToggle = $('#history')
+const historyInput = $('#history-count')
+let historyCount = 10
+let past = 0
+let positionCurrent = true
+try {
+  const saved = Number(localStorage.getItem('eureka.historyCount'))
+  if (Number.isInteger(saved) && saved >= 1 && saved <= +historyInput.max) historyCount = saved
+  if (localStorage.getItem('eureka.history') === 'true') past = historyCount
+} catch {}
+function syncHistoryField() {
+  $('#history-field').hidden = historyInput.disabled = !historyToggle.checked
+}
+historyToggle.onchange = syncHistoryField
 $('#settings').onclick = () => {
+  historyToggle.checked = past > 0
+  historyInput.value = historyCount
+  syncHistoryField()
   checkChoices(highlights)
   $('#seconds').checked = showSeconds
   dialog.showModal()
@@ -70,6 +87,12 @@ $('#none').onclick = () => checkChoices(new Set())
 $('#defaults').onclick = () => checkChoices(defaults)
 $('#cancel').onclick = () => dialog.close()
 $('form').onsubmit = () => {
+  if (historyToggle.checked) historyCount = historyInput.valueAsNumber
+  const nextPast = historyToggle.checked ? historyCount : 0
+  positionCurrent = nextPast !== past
+  past = nextPast
+  remember('eureka.history', String(historyToggle.checked))
+  remember('eureka.historyCount', String(historyCount))
   showSeconds = $('#seconds').checked
   remember('eureka.seconds', String(showSeconds))
   highlights = new Set(boxes.filter(box => box.checked).map(box => box.value))
@@ -86,8 +109,8 @@ function syncModeButtons() {
   modes.forEach((button, index) => button.setAttribute('aria-pressed', index === Number(absolute)))
 }
 syncModeButtons()
-function daylightRow() {
-  const bands = daylightBands(start, size).map(({day, span}) => {
+function daylightRow(firstTime, total) {
+  const bands = daylightBands(firstTime, total).map(({day, span}) => {
     const label = day ? '白天' : '黑夜'
     const range = day ? '6:00–18:00' : '18:00–6:00'
     const title = label + ' ' + range
@@ -95,23 +118,25 @@ function daylightRow() {
     return `<span class="${day ? 'day' : 'night'}" style="grid-column:span ${span}"
       title="${title}" aria-label="${title}">${text}</span>`
   })
-  return `<tr><th>昼夜</th><td colspan="${size}"><section class="bands"
-    style="grid-template-columns:repeat(${size * 4}, minmax(0,1fr))">${bands.join('')}</section></td></tr>`
+  return `<tr><th>昼夜</th><td colspan="${total}"><section class="bands"
+    style="grid-template-columns:repeat(${total * 4}, minmax(0,1fr))">${bands.join('')}</section></td></tr>`
 }
 function draw(now) {
   start = Math.floor(now / period) * period
-  const columns = Array.from({length:size}, (_, i) => forecast(start + i * period))
+  const firstTime = start - past * period
+  const total = past + size
+  const columns = Array.from({length:total}, (_, i) => forecast(firstTime + i * period))
   // One Eorzean day spans three weather periods, beginning at midnight.
-  const hours = columns.map((_, i) => `<th>${(start / period + i) % 3 * 8}:00</th>`)
+  const hours = columns.map((_, i) => `<th>${(firstTime / period + i) % 3 * 8}:00</th>`)
   $('thead').innerHTML = `
-    <tr><th>区域</th><th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
+    <tr><th>区域</th>${'<th></th>'.repeat(past)}<th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
     <tr><th>艾欧泽亚时间</th>${hours.join('')}</tr>
-    ${daylightRow()}`
+    ${daylightRow(firstTime, total)}`
   const headers = $('thead tr').cells
   for (let i = 1; i < headers.length; i++) {
-    const time = new Date(start + (i - 1) * period)
+    const time = new Date(firstTime + (i - 1) * period)
     headers[i].title = time.toLocaleDateString() + ' ' + clock(time)
-    if (absolute && i > 1) headers[i].textContent = clock(time)
+    if (absolute && i !== past + 1) headers[i].textContent = clock(time)
   }
   $('tbody').innerHTML = islands.map(([island], row) => {
     const cells = columns.map(column => {
@@ -121,7 +146,17 @@ function draw(now) {
     })
     return `<tr><th scope="row"><div>${icon(symbols[row])}${island}</div></th>${cells.join('')}</tr>`
   }).join('')
+  for (const row of $('table').rows) {
+    if (row.cells.length === total + 1 && !row.querySelector('[colspan]')) {
+      row.cells[past + 1].classList.add('current')
+    }
+  }
   measureColumns()
+  if (positionCurrent) {
+    scroll.scrollLeft = Math.max(0, past - 1) * columnWidth
+    positionCurrent = false
+    navigation()
+  }
 }
 const clock = date => formatLocalTime(date, showSeconds)
 function duration(ms) {
@@ -151,12 +186,14 @@ function refreshCountdowns(now) {
   if (absolute || document.hidden || !columnWidth) return
   // Exclude the sticky region label, include partly visible forecast columns.
   const left = Math.max(0, scroll.scrollLeft)
-  const first = Math.max(2, Math.floor(left / columnWidth) + 1)
-  const last = Math.min(size, Math.ceil((left + visibleWidth) / columnWidth))
+  const first = Math.floor(left / columnWidth) + 1
+  const last = Math.min(size + past, Math.ceil((left + visibleWidth) / columnWidth))
   const headers = $('thead tr').cells
   for (let i = first; i <= last; i++) {
-    const time = start + (i - 1) * period
-    const remaining = duration(time - now)
+    const offset = i - 1 - past
+    if (offset === 0) continue
+    const delta = start + offset * period - now
+    const remaining = offset < 0 ? '−' + duration(Math.floor(-delta / 1000) * 1000) : duration(delta)
     const text = showSeconds ? remaining : remaining.slice(0, -3)
     if (headers[i].textContent !== text) headers[i].textContent = text
   }

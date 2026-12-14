@@ -112,9 +112,12 @@ table{border-spacing:0;table-layout:fixed;width:100%;text-align:center}
 td,th{width:99px;padding:0;border-top:1px solid var(--line);border-right:1px solid var(--divider)}
 tr>:first-child{position:sticky;left:0;background:var(--island);width:122px;z-index:1}
 thead th{height:47px;background:var(--head);font-size:14px;font-weight:500;color:var(--heading)}
-tr>:nth-child(2){background:var(--current)}
+tr>.current{background:var(--current)}
 thead tr+tr th{height:34px;font-size:13px;color:var(--hour)}
-thead th:nth-child(2){color:var(--now)}
+thead th.current{color:var(--now)}
+.history-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.history-options .preference{padding:0}
+.history-options input[type=number]{width:64px}
 td{color:var(--weather);font-size:14px}
 td div,th div{justify-content:center;height:80px;gap:7px}
 td div{flex-direction:column}

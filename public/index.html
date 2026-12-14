@@ -39,6 +39,10 @@
   <form method="dialog">
     <h2 id="settings-title">设置</h2>
     <label class="preference"><input id="seconds" type="checkbox">本地时间和区域行显示秒数</label>
+    <div class="history-options">
+      <label class="preference"><input id="history" type="checkbox">显示历史天气</label>
+      <label id="history-field" hidden>历史时段数 <input id="history-count" type="number" inputmode="numeric" min="1" max="240" required value="10" disabled></label>
+    </div>
     <h3>天气高亮</h3>
     <div class="actions">
       <button type="button" id="all">全选</button>
