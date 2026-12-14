@@ -105,7 +105,7 @@ function draw(now) {
   const headers = $('thead tr').cells
   for (let i = 1; i < headers.length; i++) {
     const time = new Date(start + (i - 1) * period)
-    headers[i].title = time.toLocaleString()
+    headers[i].title = time.toLocaleDateString() + ' ' + clock(time)
     if (absolute && i > 1) headers[i].textContent = clock(time)
   }
   $('tbody').innerHTML = islands.map(([island], row) => {
@@ -151,7 +151,8 @@ function refreshCountdowns(now) {
   const headers = $('thead tr').cells
   for (let i = first; i <= last; i++) {
     const time = start + (i - 1) * period
-    const text = duration(time - now)
+    const remaining = duration(time - now)
+    const text = showSeconds ? remaining : remaining.slice(0, -3)
     if (headers[i].textContent !== text) headers[i].textContent = text
   }
 }
