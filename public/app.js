@@ -81,6 +81,11 @@ $('form').onsubmit = () => {
 const count = $('#count')
 let size = count.valueAsNumber
 let start, absolute = false
+try { absolute = localStorage.getItem('eureka.timeMode') === 'local' } catch {}
+function syncModeButtons() {
+  modes.forEach((button, index) => button.setAttribute('aria-pressed', index === Number(absolute)))
+}
+syncModeButtons()
 function daylightRow() {
   const bands = daylightBands(start, size).map(({day, span}) => {
     const label = day ? '白天' : '黑夜'
@@ -174,7 +179,8 @@ window.onresize = () => {
 modes.forEach((button,index) => button.onclick = () => {
   absolute = !!index
   start = undefined
-  modes.forEach(b => b.setAttribute('aria-pressed', b === button))
+  remember('eureka.timeMode', absolute ? 'local' : 'countdown')
+  syncModeButtons()
   update()
 })
 function applyCount() {
