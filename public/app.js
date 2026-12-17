@@ -62,7 +62,7 @@ function checkChoices(selection) {
 }
 const historyToggle = $('#history')
 const historyInput = $('#history-count')
-let historyCount = 10
+let historyCount = 6
 let past = 0
 let positionCurrent = true
 try {
@@ -129,7 +129,7 @@ function draw(now) {
   // One Eorzean day spans three weather periods, beginning at midnight.
   const hours = columns.map((_, i) => `<th>${(firstTime / period + i) % 3 * 8}:00</th>`)
   $('thead').innerHTML = `
-    <tr><th>区域</th>${'<th></th>'.repeat(past)}<th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
+    <tr><th aria-label="天气区域"></th>${'<th></th>'.repeat(past)}<th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
     <tr><th>艾欧泽亚时间</th>${hours.join('')}</tr>
     ${daylightRow(firstTime, total)}`
   const headers = $('thead tr').cells
@@ -171,6 +171,8 @@ function update() {
   const et = new Date(now % 4200000 * 144 / 7).toISOString().slice(11,16)
   if ($('#et').textContent !== et) $('#et').textContent = et
   $('#remaining').textContent = duration(start + period - now).slice(3)
+  const remainingRatio = Math.max(0, Math.min(1, (start + period - now) / period))
+  document.documentElement.style.setProperty('--current-progress', remainingRatio)
   refreshCountdowns(now)
 }
 
