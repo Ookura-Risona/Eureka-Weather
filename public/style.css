@@ -102,7 +102,7 @@ b{color:var(--clock);margin-left:4px;font-size:16px}
 button,input{cursor:pointer;font:inherit;font-size:14px;border:1px solid var(--outline);border-radius:8px;background:var(--control);color:var(--label);height:36px;padding:0 12px}
 label{font-size:14px;color:var(--heading)}
 input{width:76px;cursor:text;padding:0 6px;text-align:center}
-.tools>button{font:24px/1 Arial;width:36px;padding:0 0 3px}
+.pager button:not(#today){font:24px/1 Arial;width:36px;padding:0 0 3px}
 .switch button{border:none;height:32px;background:none;padding:0 18px;color:var(--toggle)}
 button[aria-pressed=true]{background:var(--active);color:var(--selected)}
 button:disabled{opacity:.36;cursor:default}
@@ -112,12 +112,23 @@ table{border-spacing:0;table-layout:fixed;width:100%;text-align:center}
 td,th{width:99px;padding:0;border-top:1px solid var(--line);border-right:1px solid var(--divider)}
 tr>:first-child{position:sticky;left:0;background:var(--island);width:122px;z-index:1}
 thead th{height:47px;background:var(--head);font-size:14px;font-weight:500;color:var(--heading)}
-tr>.current{background:linear-gradient(to left,var(--current) 0 calc(var(--current-progress,1) * 100%),transparent calc(var(--current-progress,1) * 100%) 100%)}
+tr>.current{
+  background-image:linear-gradient(to right,transparent var(--elapsed),var(--accent) var(--elapsed) calc(var(--elapsed) + 1px),var(--current) calc(var(--elapsed) + 1px));
+}
+thead tr:first-child th.current{position:relative;overflow:hidden}
+thead tr:first-child th.current::after{
+  content:"";position:absolute;top:0;left:var(--elapsed);margin-left:-5px;
+  border:5px solid transparent;border-top:7px solid var(--accent)
+}
+tr>.past{background-color:#232b39}
+:root[data-theme=light] tr>.past{background-color:#dfe3e7}
 thead tr+tr th{height:34px;font-size:13px;color:var(--hour)}
-thead th.current{color:var(--now);background:linear-gradient(to left,var(--current) 0 calc(var(--current-progress,1) * 100%),var(--head) calc(var(--current-progress,1) * 100%) 100%)}
-.history-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.history-options .preference{padding:0}
-.history-options input[type=number]{width:64px}
+thead th.current{color:var(--now)}
+.ranges,.pager,.history-toggle{display:flex;align-items:center;gap:8px}
+.ranges{gap:16px}
+.ranges label{white-space:nowrap}
+.history-toggle{cursor:pointer}
+.pager{margin-left:8px}
 td{color:var(--weather);font-size:14px}
 td div,th div{justify-content:center;height:80px;gap:7px}
 td div{flex-direction:column}
@@ -141,7 +152,7 @@ h1{font-size:18px}
 b{font-size:14px}
 .tools{padding:10px 7px;gap:4px}
 button,input,.switch button{font-size:12px;padding:0 6px}
-.tools>button{width:28px}
+.pager button:not(#today){width:28px}
 label{font-size:12px}
 input{width:48px;appearance:textfield}
 input::-webkit-inner-spin-button{appearance:none}
@@ -194,3 +205,15 @@ h3{font-size:15px;margin:0 0 12px}
 :root[data-theme=light] thead th,:root[data-theme=light] b{font-weight:600}
 :root[data-theme=light] .bands{font-weight:600}
 @media(max-width:650px){.feedback{right:12px;bottom:12px}}
+
+@media(max-width:900px){
+ .tools{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px}
+ .pager{grid-column:2;grid-row:1;margin:0;gap:5px}
+ .ranges{grid-column:1/-1;justify-content:space-between;gap:4px}
+ .history-toggle{gap:5px}
+}
+@media(max-width:380px){
+ .tools{padding:9px 6px}
+ .ranges input[type=number]{width:39px;padding:0 2px}
+ .ranges label{font-size:11px}
+}

@@ -27,9 +27,16 @@
   <section class="panel">
     <div class="tools">
       <div class="switch"><button aria-pressed="true">倒计时</button><button aria-pressed="false">本地时间</button></div>
-      <label>时段数 <input id="count" type="number" inputmode="numeric" min="1" max="240" value="30" title="1–240 个时段（含当前）"></label>
-      <button id="back" aria-label="向前翻页">‹</button>
-      <button id="next" aria-label="向后翻页">›</button>
+      <div class="ranges">
+        <label class="history-toggle"><input id="history" type="checkbox">显示历史</label>
+        <label id="history-field" hidden>历史时段 <input id="history-count" type="number" inputmode="numeric" min="1" max="240" value="6" disabled></label>
+        <label>预报时段 <input id="count" type="number" inputmode="numeric" min="1" max="240" value="30" title="1–240 个时段（含当前）"></label>
+      </div>
+      <div class="pager">
+        <button id="back" aria-label="向前翻页">‹</button>
+        <button id="today" title="回到当前天气">当前</button>
+        <button id="next" aria-label="向后翻页">›</button>
+      </div>
     </div>
     <div class="scroll" tabindex="0"><table aria-label="四岛天气预报"><thead></thead><tbody></tbody></table></div>
   </section>
@@ -38,11 +45,7 @@
 <dialog aria-labelledby="settings-title">
   <form method="dialog">
     <h2 id="settings-title">设置</h2>
-    <label class="preference"><input id="seconds" type="checkbox">本地时间和区域行显示秒数</label>
-    <div class="history-options">
-      <label class="preference"><input id="history" type="checkbox">显示历史天气</label>
-      <label id="history-field" hidden>历史时段数 <input id="history-count" type="number" inputmode="numeric" min="1" max="240" required value="6" disabled></label>
-    </div>
+    <label class="preference"><input id="seconds" type="checkbox">本地时间和倒计时显示秒数</label>
     <h3>天气高亮</h3>
     <div class="actions">
       <button type="button" id="all">全选</button>

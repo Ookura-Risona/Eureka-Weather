@@ -41,7 +41,7 @@ theme.onclick = () => {
   remember('eureka.theme', document.documentElement.dataset.theme)
 }
 
-const defaults = new Set(['风岛强风','冰岛薄雾','冰岛暴雪','火岛暴雪','火岛热浪','火岛打雷','水岛小雪'])
+const defaults = new Set(['风岛强风','冰岛薄雾','冰岛暴雪','火岛暴雪','火岛热浪','水岛小雪'])
 let showSeconds = true
 try { showSeconds = localStorage.getItem('eureka.seconds') !== 'false' } catch {}
 let highlights = defaults
@@ -73,11 +73,21 @@ try {
 function syncHistoryField() {
   $('#history-field').hidden = historyInput.disabled = !historyToggle.checked
 }
-historyToggle.onchange = syncHistoryField
-$('#settings').onclick = () => {
-  historyToggle.checked = past > 0
-  historyInput.value = historyCount
+historyToggle.checked = past > 0
+historyInput.value = historyCount
+syncHistoryField()
+historyToggle.onchange = () => {
   syncHistoryField()
+  remember('eureka.history', String(historyToggle.checked))
+  setHistory()
+}
+function setHistory() {
+  past = historyToggle.checked ? historyCount : 0
+  positionCurrent = true
+  start = undefined
+  update()
+}
+$('#settings').onclick = () => {
   checkChoices(highlights)
   $('#seconds').checked = showSeconds
   dialog.showModal()
@@ -87,12 +97,6 @@ $('#none').onclick = () => checkChoices(new Set())
 $('#defaults').onclick = () => checkChoices(defaults)
 $('#cancel').onclick = () => dialog.close()
 $('form').onsubmit = () => {
-  if (historyToggle.checked) historyCount = historyInput.valueAsNumber
-  const nextPast = historyToggle.checked ? historyCount : 0
-  positionCurrent = nextPast !== past
-  past = nextPast
-  remember('eureka.history', String(historyToggle.checked))
-  remember('eureka.historyCount', String(historyCount))
   showSeconds = $('#seconds').checked
   remember('eureka.seconds', String(showSeconds))
   highlights = new Set(boxes.filter(box => box.checked).map(box => box.value))
@@ -129,7 +133,7 @@ function draw(now) {
   // One Eorzean day spans three weather periods, beginning at midnight.
   const hours = columns.map((_, i) => `<th>${(firstTime / period + i) % 3 * 8}:00</th>`)
   $('thead').innerHTML = `
-    <tr><th aria-label="天气区域"></th>${'<th></th>'.repeat(past)}<th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
+    <tr><th>本地时间</th>${'<th></th>'.repeat(past)}<th>当前</th>${'<th></th>'.repeat(size - 1)}</tr>
     <tr><th>艾欧泽亚时间</th>${hours.join('')}</tr>
     ${daylightRow(firstTime, total)}`
   const headers = $('thead tr').cells
@@ -148,9 +152,12 @@ function draw(now) {
   }).join('')
   for (const row of $('table').rows) {
     if (row.cells.length === total + 1 && !row.querySelector('[colspan]')) {
+      for (let i = 1; i <= past; i++) row.cells[i].classList.add('past')
       row.cells[past + 1].classList.add('current')
     }
   }
+  currentCells = document.querySelectorAll('tr>.current')
+  lastPixel = -1
   measureColumns()
   if (positionCurrent) {
     scroll.scrollLeft = Math.max(0, past - 1) * columnWidth
@@ -171,17 +178,34 @@ function update() {
   const et = new Date(now % 4200000 * 144 / 7).toISOString().slice(11,16)
   if ($('#et').textContent !== et) $('#et').textContent = et
   $('#remaining').textContent = duration(start + period - now).slice(3)
-  const remainingRatio = Math.max(0, Math.min(1, (start + period - now) / period))
-  document.documentElement.style.setProperty('--current-progress', remainingRatio)
+  paintTime(now)
   refreshCountdowns(now)
 }
 
-let columnWidth, visibleWidth
+// Quantize to CSS pixels and limit style changes to the six current cells.
+let currentCells, lastPixel, columnWidth, visibleWidth
+function paintTime(now) {
+  if (!currentCells) return
+  const pixel = Math.floor((now - start) / period * (columnWidth - 1))
+  if (pixel === lastPixel) return
+  lastPixel = pixel
+  for (const cell of currentCells) cell.style.setProperty('--elapsed', pixel + 'px')
+}
+const table = $('table')
+function goCurrent() {
+  scroll.scrollLeft = past * columnWidth
+  navigation()
+  refreshCountdowns(Date.now())
+}
+$('#today').onclick = goCurrent
+
 function measureColumns() {
   const headers = $('thead tr')?.cells
   if (!headers) return
   columnWidth = headers[1].getBoundingClientRect().width
   visibleWidth = scroll.clientWidth - headers[0].getBoundingClientRect().width
+  // Leave room to align the current column even with a single forecast.
+  table.style.marginRight = (past ? Math.max(0, visibleWidth - size * columnWidth) : 0) + 'px'
   navigation()
 }
 function refreshCountdowns(now) {
@@ -213,6 +237,7 @@ scroll.onscroll = () => {
 }
 window.onresize = () => {
   measureColumns()
+  paintTime(Date.now())
   refreshCountdowns(Date.now())
 }
 modes.forEach((button,index) => button.onclick = () => {
@@ -222,22 +247,30 @@ modes.forEach((button,index) => button.onclick = () => {
   syncModeButtons()
   update()
 })
-function applyCount() {
-  const value = count.valueAsNumber
-  const next = Number.isFinite(value)
-    ? Math.max(+count.min, Math.min(+count.max, Math.round(value)))
-    : size
-  count.value = next
-  if (size === next) return
+function bindCount(input, getValue, apply) {
+  function commit() {
+    const value = input.valueAsNumber
+    const next = Number.isFinite(value)
+      ? Math.max(+input.min, Math.min(+input.max, Math.round(value)))
+      : getValue()
+    input.value = next
+    if (getValue() !== next) apply(next)
+  }
+  input.onblur = input.onchange = commit
+  input.onkeydown = event => {
+    if (event.key === 'Enter') input.blur()
+  }
+}
+bindCount(count, () => size, next => {
   size = next
   start = undefined
   update()
-}
-count.onblur = applyCount
-count.onchange = applyCount
-count.onkeydown = event => {
-  if (event.key === 'Enter') count.blur()
-}
+})
+bindCount(historyInput, () => historyCount, next => {
+  historyCount = next
+  remember('eureka.historyCount', String(next))
+  setHistory()
+})
 let timer
 function syncTimer() {
   clearInterval(timer)
